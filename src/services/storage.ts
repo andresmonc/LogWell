@@ -5,9 +5,15 @@ import { calculateTotalNutrition } from '../utils/nutritionCalculators';
 import { generateId } from '../utils/idGenerator';
 import { STORAGE_KEYS, AI_CONFIG } from '../utils/constants';
 import type { AIModelId } from '../utils/constants';
+import { scheduleSync, recordDeletedId } from './githubSync';
 
 class StorageService {
   private static readonly KEYS = STORAGE_KEYS;
+
+  private async setSynced(key: string, value: string): Promise<void> {
+    await AsyncStorage.setItem(key, value);
+    scheduleSync();
+  }
 
   // Foods Management
   async getFoods(): Promise<Food[]> {
@@ -31,7 +37,7 @@ class StorageService {
         foods.push(food);
       }
 
-      await AsyncStorage.setItem(StorageService.KEYS.FOODS, JSON.stringify(foods));
+      await this.setSynced(StorageService.KEYS.FOODS, JSON.stringify(foods));
     } catch (error) {
       console.error('Error saving food:', error);
       throw error;
@@ -41,8 +47,9 @@ class StorageService {
   async deleteFood(foodId: string): Promise<void> {
     try {
       const foods = await this.getFoods();
+      await recordDeletedId(foodId);
       const filteredFoods = foods.filter(f => f.id !== foodId);
-      await AsyncStorage.setItem(StorageService.KEYS.FOODS, JSON.stringify(filteredFoods));
+      await this.setSynced(StorageService.KEYS.FOODS, JSON.stringify(filteredFoods));
     } catch (error) {
       console.error('Error deleting food:', error);
       throw error;
@@ -64,7 +71,7 @@ class StorageService {
         updatedAt: new Date() 
       };
       
-      await AsyncStorage.setItem(StorageService.KEYS.FOODS, JSON.stringify(foods));
+      await this.setSynced(StorageService.KEYS.FOODS, JSON.stringify(foods));
     } catch (error) {
       console.error('Error updating food:', error);
       throw error;
@@ -126,7 +133,7 @@ class StorageService {
         logs.push(dailyLog);
       }
 
-      await AsyncStorage.setItem(StorageService.KEYS.DAILY_LOGS, JSON.stringify(logs));
+      await this.setSynced(StorageService.KEYS.DAILY_LOGS, JSON.stringify(logs));
     } catch (error) {
       console.error('Error saving daily log:', error);
       throw error;
@@ -183,6 +190,7 @@ class StorageService {
       const dailyLog = await this.getDailyLog(date);
       if (!dailyLog) return;
 
+      await recordDeletedId(entryId);
       dailyLog.entries = dailyLog.entries.filter(e => e.id !== entryId);
       dailyLog.totalNutrition = this.calculateTotalNutrition(dailyLog.entries);
       await this.saveDailyLog(dailyLog);
@@ -212,7 +220,7 @@ class StorageService {
 
   async saveUserProfile(profile: UserProfile): Promise<void> {
     try {
-      await AsyncStorage.setItem(StorageService.KEYS.USER_PROFILE, JSON.stringify(profile));
+      await this.setSynced(StorageService.KEYS.USER_PROFILE, JSON.stringify(profile));
     } catch (error) {
       console.error('Error saving user profile:', error);
       throw error;
@@ -482,7 +490,7 @@ class StorageService {
         recipes.push(recipe);
       }
 
-      await AsyncStorage.setItem(StorageService.KEYS.RECIPES, JSON.stringify(recipes));
+      await this.setSynced(StorageService.KEYS.RECIPES, JSON.stringify(recipes));
     } catch (error) {
       console.error('Error saving recipe:', error);
       throw error;
@@ -492,8 +500,9 @@ class StorageService {
   async deleteRecipe(recipeId: string): Promise<void> {
     try {
       const recipes = await this.getRecipes();
+      await recordDeletedId(recipeId);
       const filteredRecipes = recipes.filter(r => r.id !== recipeId);
-      await AsyncStorage.setItem(StorageService.KEYS.RECIPES, JSON.stringify(filteredRecipes));
+      await this.setSynced(StorageService.KEYS.RECIPES, JSON.stringify(filteredRecipes));
     } catch (error) {
       console.error('Error deleting recipe:', error);
       throw error;
