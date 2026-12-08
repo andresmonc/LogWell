@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Food, FoodEntry, DailyLog, UserProfile, NutritionGoals } from '../types/nutrition';
 import { storageService } from '../services/storage';
+import { syncNow } from '../services/githubSync';
 import { showToastSuccess, showToastError } from '../utils/toastUtils';
 import { getTodayString, getDateOffset } from '../utils/dateHelpers';
 import { generateId } from '../utils/idGenerator';
@@ -83,6 +84,7 @@ export const useNutritionStore = create<NutritionState>((set, get) => ({
   initializeApp: async () => {
     set({ isLoading: true });
     try {
+      await syncNow(false).catch(e => console.warn('LogWell sync failed:', e?.message));
       await Promise.all([
         get().loadFoods(),
         get().loadUserProfile(),

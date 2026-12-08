@@ -37,6 +37,7 @@ import {
   formatWeight,
   type UnitSystem
 } from '../../utils/unitConversions';
+import { getSyncConfig, saveSyncConfig, syncNow } from '../../services/githubSync';
 import { hasCompleteProfile, hasBasicProfile, areGoalsPersonalized, isMinimalProfile } from '../../utils/profileHelpers';
 
 function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
@@ -59,6 +60,10 @@ function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
   const goalsModal = useFormModal();
   const profileModal = useFormModal();
   const apiKeyModal = useFormModal();
+  const syncModal = useFormModal();
+  const [syncRepo, setSyncRepo] = useState('');
+  const [syncToken, setSyncToken] = useState('');
+  const [syncConfigured, setSyncConfigured] = useState(false);
   const tdeeModal = useFormModal();
   const weightLossModal = useFormModal();
   
@@ -90,6 +95,7 @@ function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
 
   useEffect(() => {
     initializeApp();
+    getSyncConfig().then(cfg => setSyncConfigured(!!cfg?.repo));
   }, []);
 
   useEffect(() => {
@@ -398,6 +404,33 @@ function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
     apiKeyModal.open();
   };
 
+  const handleOpenSyncModal = async () => {
+    const cfg = await getSyncConfig();
+    setSyncRepo(cfg?.repo || '');
+    setSyncToken(cfg?.token || '');
+    syncModal.open();
+  };
+
+  const handleSaveSync = async () => {
+    try {
+      if (!syncRepo.trim() || !syncToken.trim()) {
+        await saveSyncConfig(null);
+        setSyncConfigured(false);
+        showSuccess('GitHub sync turned off.');
+        syncModal.close();
+        return;
+      }
+      await saveSyncConfig({ repo: syncRepo.trim(), token: syncToken.trim() });
+      await syncNow();
+      await initializeApp();
+      setSyncConfigured(true);
+      showSuccess('Synced with GitHub!');
+      syncModal.close();
+    } catch (error: any) {
+      showError(`Sync failed: ${error?.message || 'check the repo and token'}`);
+    }
+  };
+
   const handleSaveApiKey = async () => {
     try {
       if (apiKeyInput.trim()) {
@@ -642,6 +675,14 @@ function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
               left={(props) => <List.Icon {...props} icon="key" />}
               right={(props) => <List.Icon {...props} icon="chevron-right" />}
               onPress={handleOpenApiKeyModal}
+            />
+            <Text variant="labelMedium" style={styles.settingsSectionLabel}>Sync</Text>
+            <List.Item
+              title="GitHub Sync"
+              description={syncConfigured ? "Syncing your log to GitHub" : "Back up and share your log through a private repo"}
+              left={(props) => <List.Icon {...props} icon="github" />}
+              right={(props) => <List.Icon {...props} icon="chevron-right" />}
+              onPress={handleOpenSyncModal}
             />
             <Menu
               visible={modelMenuVisible}
@@ -1004,6 +1045,40 @@ function ProfileScreen({ navigation }: ProfileScreenProps<'ProfileHome'>) {
               💡 Losing more than 2 lbs/week is not recommended. Higher rates may cause muscle loss.
             </Text>
           </Surface>
+        </FormModal>
+
+        {/* GitHub Sync Modal */}
+        <FormModal
+          visible={syncModal.visible}
+          onDismiss={syncModal.close}
+          title="GitHub Sync"
+          onSubmit={handleSaveSync}
+          submitLabel="Save and sync"
+        >
+          <Text style={[sharedStyles.sectionLabel, { marginBottom: 16 }]}>
+            Your food log is stored as one JSON file in a private GitHub repo you own. Use a fine-grained token limited to that repo with Contents read and write. Leave both fields empty to turn sync off.
+          </Text>
+          <TextInput
+            label="Repository (owner/name)"
+            value={syncRepo}
+            onChangeText={setSyncRepo}
+            mode="outlined"
+            style={sharedStyles.input}
+            placeholder="you/logwell-data"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TextInput
+            label="Token"
+            value={syncToken}
+            onChangeText={setSyncToken}
+            mode="outlined"
+            style={sharedStyles.input}
+            secureTextEntry
+            placeholder="github_pat_..."
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
         </FormModal>
 
         {/* API Key Modal */}

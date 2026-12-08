@@ -75,6 +75,8 @@ export const STORAGE_KEYS = {
   WORKOUT_SESSIONS: '@LogWell:workout_sessions',
   WORKOUT_ROUTINES: '@LogWell:workout_routines',
   NAVIGATION_STATE: '@LogWell:navigation_state',
+  SYNC_CONFIG: '@LogWell:github_sync',
+  DELETED_IDS: '@LogWell:deleted_ids',
 } as const;
 
 // Macro Calories per Gram
