@@ -77,6 +77,7 @@ export const STORAGE_KEYS = {
   NAVIGATION_STATE: '@LogWell:navigation_state',
   SYNC_CONFIG: '@LogWell:github_sync',
   DELETED_IDS: '@LogWell:deleted_ids',
+  MEAL_PLAN: '@LogWell:meal_plan',
 } as const;
 
 // Macro Calories per Gram

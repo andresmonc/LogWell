@@ -46,4 +46,11 @@ describe('mergeSnapshots', () => {
     const local = { ...emptySnapshot(), foods: [{ id: 'x', name: 'a' }] };
     expect(mergeSnapshots(local, emptySnapshot()).foods).toHaveLength(1);
   });
+
+  it('keeps the newer meal plan', () => {
+    const local = { ...emptySnapshot(), mealPlan: { id: 'm', updatedAt: '2026-12-01T00:00:00Z', items: [] } };
+    const remote = { ...emptySnapshot(), mealPlan: { id: 'm', updatedAt: '2026-12-08T00:00:00Z', items: [{ id: 'i' }] } };
+    expect(mergeSnapshots(local, remote).mealPlan.items).toHaveLength(1);
+    expect(mergeSnapshots(remote, local).mealPlan.items).toHaveLength(1);
+  });
 });

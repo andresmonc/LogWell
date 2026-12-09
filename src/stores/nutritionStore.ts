@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Food, FoodEntry, DailyLog, UserProfile, NutritionGoals } from '../types/nutrition';
+import { Food, FoodEntry, DailyLog, UserProfile, NutritionGoals, MealPlan, MealPlanItem } from '../types/nutrition';
 import { storageService } from '../services/storage';
 import { syncNow } from '../services/githubSync';
 import { showToastSuccess, showToastError } from '../utils/toastUtils';
@@ -14,6 +14,12 @@ interface NutritionState {
   currentDayLog: DailyLog | null;
   userProfile: UserProfile | null;
   isLoading: boolean;
+  mealPlan: MealPlan | null;
+  loadMealPlan: () => Promise<void>;
+  isPlanItemLogged: (item: MealPlanItem) => boolean;
+  togglePlanItem: (item: MealPlanItem) => Promise<void>;
+  logWholePlan: () => Promise<void>;
+  savePlanFromDay: () => Promise<void>;
   
   // Current state
   selectedDate: string;
@@ -73,6 +79,66 @@ export const useNutritionStore = create<NutritionState>((set, get) => ({
   currentDayLog: null,
   userProfile: null,
   isLoading: false,
+  mealPlan: null,
+
+  loadMealPlan: async () => {
+    set({ mealPlan: await storageService.getMealPlan() });
+  },
+
+  isPlanItemLogged: (item) => {
+    const { currentDayLog, selectedDate } = get();
+    const prefix = `plan_${selectedDate}_${item.id}_`;
+    return !!currentDayLog?.entries.some(e => e.id.startsWith(prefix));
+  },
+
+  // Checked items are entries with a plan_<date>_<itemId>_<nonce> id so unchecking removes exactly that entry
+  togglePlanItem: async (item) => {
+    try {
+      const { selectedDate, foods, currentDayLog } = get();
+      const prefix = `plan_${selectedDate}_${item.id}_`;
+      const existing = currentDayLog?.entries.filter(e => e.id.startsWith(prefix)) || [];
+      if (existing.length > 0) {
+        for (const e of existing) await storageService.deleteFoodEntry(e.id, selectedDate);
+      } else {
+        const food = foods.find(f => f.id === item.foodId);
+        if (!food) throw new Error('Food not found');
+        await storageService.addFoodEntry(
+          { id: `${prefix}${Date.now()}`, foodId: item.foodId, food, quantity: item.quantity, mealType: item.mealType, loggedAt: new Date() },
+          selectedDate,
+        );
+      }
+      await get().loadDailyLog(selectedDate);
+    } catch (error) {
+      console.error('Error toggling plan item:', error);
+      showToastError('Could not update the plan item.');
+    }
+  },
+
+  logWholePlan: async () => {
+    const { mealPlan, isPlanItemLogged, togglePlanItem } = get();
+    for (const item of mealPlan?.items || []) {
+      if (!isPlanItemLogged(item)) await togglePlanItem(item);
+    }
+  },
+
+  savePlanFromDay: async () => {
+    const { currentDayLog } = get();
+    if (!currentDayLog?.entries.length) return;
+    const plan: MealPlan = {
+      id: 'meal_plan',
+      name: 'My plan',
+      updatedAt: new Date().toISOString(),
+      items: currentDayLog.entries.map(e => ({
+        id: generateId(),
+        foodId: e.foodId,
+        quantity: e.quantity,
+        mealType: e.mealType,
+      })),
+    };
+    await storageService.saveMealPlan(plan);
+    set({ mealPlan: plan });
+    showToastSuccess('Saved today as your plan!');
+  },
   selectedDate: getTodayString(),
   aiApiKey: null,
   aiModel: AI_CONFIG.DEFAULT_MODEL,
@@ -91,6 +157,7 @@ export const useNutritionStore = create<NutritionState>((set, get) => ({
         get().loadDailyLog(get().selectedDate),
         get().loadAIApiKey(),
         get().loadAIModel(),
+        get().loadMealPlan(),
       ]);
     } catch (error) {
       console.error('Error initializing app:', error);

@@ -3,6 +3,7 @@ export interface SyncSnapshot {
   recipes: any[];
   dailyLogs: any[];
   userProfile: any | null;
+  mealPlan: any | null;
   deletedIds: string[];
   updatedAt: string;
 }
@@ -12,6 +13,7 @@ export const emptySnapshot = (): SyncSnapshot => ({
   recipes: [],
   dailyLogs: [],
   userProfile: null,
+  mealPlan: null,
   deletedIds: [],
   updatedAt: new Date(0).toISOString(),
 });
@@ -70,11 +72,16 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
     time(local.userProfile?.updatedAt) >= time(remote.userProfile?.updatedAt)
       ? local.userProfile || remote.userProfile
       : remote.userProfile;
+  const mealPlan =
+    time(local.mealPlan?.updatedAt) >= time(remote.mealPlan?.updatedAt)
+      ? local.mealPlan || remote.mealPlan
+      : remote.mealPlan;
   return {
     foods: mergeById(local.foods || [], remote.foods || [], deleted),
     recipes: mergeById(local.recipes || [], remote.recipes || [], deleted),
     dailyLogs: mergeDailyLogs(local.dailyLogs || [], remote.dailyLogs || [], deleted),
     userProfile: profile ?? null,
+    mealPlan: mealPlan ?? null,
     deletedIds,
     updatedAt: new Date().toISOString(),
   };
