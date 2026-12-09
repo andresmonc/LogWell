@@ -11,7 +11,8 @@ import {
   Portal, 
   Modal, 
   Switch, 
-  List 
+  List,
+  Checkbox
 } from 'react-native-paper';
 import { useNutritionStore } from '../../stores/nutritionStore';
 import type { DashboardScreenProps } from '../../types/navigation';
@@ -34,6 +35,12 @@ function DashboardScreen({ navigation }: DashboardScreenProps<'DashboardHome'>) 
   
   const {
     currentDayLog,
+    foods,
+    mealPlan,
+    isPlanItemLogged,
+    togglePlanItem,
+    logWholePlan,
+    savePlanFromDay,
     userProfile,
     selectedDate,
     goToPreviousDay,
@@ -376,6 +383,46 @@ function DashboardScreen({ navigation }: DashboardScreenProps<'DashboardHome'>) 
           )}
         </Card.Content>
       </Card>
+
+      {/* Today's plan */}
+      {mealPlan && mealPlan.items.length > 0 ? (
+        <Card style={sharedStyles.cardSpacing}>
+          <Card.Content>
+            <Title>Today's Plan</Title>
+            {mealPlan.items.map(item => {
+              const food = foods.find(f => f.id === item.foodId);
+              if (!food) return null;
+              const logged = isPlanItemLogged(item);
+              return (
+                <List.Item
+                  key={item.id}
+                  title={food.name}
+                  description={`${item.mealType} • ${item.quantity} × ${food.servingDescription} • ${Math.round(food.nutritionPerServing.calories * item.quantity)} cal • ${Math.round(food.nutritionPerServing.protein * item.quantity)}g protein`}
+                  left={() => <Checkbox status={logged ? 'checked' : 'unchecked'} onPress={() => togglePlanItem(item)} />}
+                  onPress={() => togglePlanItem(item)}
+                />
+              );
+            })}
+            <Button mode="outlined" onPress={logWholePlan} style={styles.viewAllButton}>
+              Check everything
+            </Button>
+          </Card.Content>
+        </Card>
+      ) : (
+        currentDayLog && currentDayLog.entries.length > 0 && (
+          <Card style={sharedStyles.cardSpacing}>
+            <Card.Content>
+              <Title>Meal Plan</Title>
+              <Text variant="bodyMedium" style={styles.mealDetails}>
+                Save what you ate today as a plan, then check items off on days you eat the same.
+              </Text>
+              <Button mode="outlined" onPress={savePlanFromDay} style={styles.viewAllButton}>
+                Save today as my plan
+              </Button>
+            </Card.Content>
+          </Card>
+        )
+      )}
 
       {/* Recent Meals */}
       {currentDayLog && currentDayLog.entries.length > 0 && (

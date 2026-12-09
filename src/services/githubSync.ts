@@ -52,18 +52,20 @@ export async function recordDeletedId(id: string): Promise<void> {
 }
 
 async function readLocal(): Promise<SyncSnapshot> {
-  const [foods, recipes, logs, profile, deleted] = await Promise.all([
+  const [foods, recipes, logs, profile, deleted, plan] = await Promise.all([
     AsyncStorage.getItem(STORAGE_KEYS.FOODS),
     AsyncStorage.getItem(STORAGE_KEYS.RECIPES),
     AsyncStorage.getItem(STORAGE_KEYS.DAILY_LOGS),
     AsyncStorage.getItem(STORAGE_KEYS.USER_PROFILE),
     AsyncStorage.getItem(STORAGE_KEYS.DELETED_IDS),
+    AsyncStorage.getItem(STORAGE_KEYS.MEAL_PLAN),
   ]);
   return {
     foods: foods ? JSON.parse(foods) : [],
     recipes: recipes ? JSON.parse(recipes) : [],
     dailyLogs: logs ? JSON.parse(logs) : [],
     userProfile: profile ? JSON.parse(profile) : null,
+    mealPlan: plan ? JSON.parse(plan) : null,
     deletedIds: deleted ? JSON.parse(deleted) : [],
     updatedAt: new Date().toISOString(),
   };
@@ -77,6 +79,9 @@ async function writeLocal(s: SyncSnapshot): Promise<void> {
     AsyncStorage.setItem(STORAGE_KEYS.DELETED_IDS, JSON.stringify(s.deletedIds)),
     s.userProfile
       ? AsyncStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(s.userProfile))
+      : Promise.resolve(),
+    s.mealPlan
+      ? AsyncStorage.setItem(STORAGE_KEYS.MEAL_PLAN, JSON.stringify(s.mealPlan))
       : Promise.resolve(),
   ]);
 }

@@ -76,6 +76,20 @@ export interface DailyLog {
   notes?: string;
 }
 
+export interface MealPlanItem {
+  id: string;
+  foodId: string;
+  quantity: number; // servings
+  mealType: MealType;
+}
+
+export interface MealPlan {
+  id: string;
+  name: string;
+  items: MealPlanItem[];
+  updatedAt: string;
+}
+
 export interface NutritionGoals {
   calories: number;
   protein: number;

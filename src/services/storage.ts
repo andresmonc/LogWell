@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Food, FoodEntry, DailyLog, UserProfile, NutritionInfo, Recipe } from '../types/nutrition';
+import { Food, FoodEntry, DailyLog, UserProfile, NutritionInfo, Recipe, MealPlan } from '../types/nutrition';
 import { WorkoutSession, WorkoutRoutine } from '../types/workout';
 import { calculateTotalNutrition } from '../utils/nutritionCalculators';
 import { generateId } from '../utils/idGenerator';
@@ -225,6 +225,21 @@ class StorageService {
       console.error('Error saving user profile:', error);
       throw error;
     }
+  }
+
+  // Meal Plan
+  async getMealPlan(): Promise<MealPlan | null> {
+    try {
+      const jsonValue = await AsyncStorage.getItem(StorageService.KEYS.MEAL_PLAN);
+      return jsonValue ? JSON.parse(jsonValue) : null;
+    } catch (error) {
+      console.error('Error retrieving meal plan:', error);
+      return null;
+    }
+  }
+
+  async saveMealPlan(plan: MealPlan): Promise<void> {
+    await this.setSynced(StorageService.KEYS.MEAL_PLAN, JSON.stringify(plan));
   }
 
   // Utility Methods
